@@ -1,0 +1,24 @@
+{
+	"name": "virtual-store-api",
+	"version": "1.0.0",
+	"description": "Simple virtual store with Fastify, TypeScript and MongoDB",
+	"scripts": {
+		"dev": "tsx watch src/app.ts",
+		"build": "tsc",
+		"start": "node dist/app.js"
+	},
+	"dependencies": {
+		"@fastify/swagger": "^8.10.1",
+		"@fastify/swagger-ui": "^1.9.3",
+		"fastify": "^4.24.3",
+		"mongoose": "^8.0.3",
+		"zod": "^3.22.4"
+	},
+	"devDependencies": {
+		"@types/node": "^20.10.5",
+		"fastify-type-provider-zod": "^6.0.0",
+		"tsx": "^4.6.2",
+		"typescript": "^5.3.3"
+	},
+	"homepage": "https://github.com/gabriel8programmer/ecommerce-backend#readme"
+}

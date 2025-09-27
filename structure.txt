@@ -1,0 +1,20 @@
+src/
+├── config/
+│   ├── database.ts
+│   ├── swagger.ts
+│   └── logger.ts
+├── models/
+│   ├── User.ts
+│   ├── Product.ts
+│   ├── Category.ts
+│   ├── Collection.ts
+│   └── Cart.ts
+├── schemas/
+│   ├── user.ts
+│   ├── product.ts
+│   ├── category.ts
+│   ├── collection.ts
+│   └── cart.ts
+├── types/
+│   └── fastify.d.ts
+└── app.ts
