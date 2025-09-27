@@ -3,7 +3,7 @@ import { Schema, model, Document } from 'mongoose'
 export interface IUser extends Document {
 	name: string
 	email: string
-	password: string
+	password?: string
 	role: 'customer' | 'admin'
 	isActive: boolean
 	createdAt: Date
@@ -26,7 +26,7 @@ const userSchema = new Schema<IUser>(
 		},
 		password: {
 			type: String,
-			required: [true, 'Senha é obrigatória'],
+			required: false,
 			minlength: 6,
 		},
 		role: {

@@ -6,6 +6,7 @@ import { validatorCompiler, serializerCompiler, ZodTypeProvider } from 'fastify-
 
 import { fastifySwagger } from '@fastify/swagger'
 import { fastifySwaggerUi } from '@fastify/swagger-ui'
+import { authRoutes } from './router/auth'
 
 const app = fastify({
 	logger: logger,
@@ -25,6 +26,7 @@ app.get('/health', async (request, reply) => {
 })
 
 // Aqui vai todas as rotas da aplicação
+app.register(authRoutes, { prefix: '/api/v1' })
 
 const startServer = async (): Promise<void> => {
 	try {

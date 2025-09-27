@@ -1,24 +1,39 @@
 {
-	"name": "virtual-store-api",
+	"name": "backend",
 	"version": "1.0.0",
-	"description": "Simple virtual store with Fastify, TypeScript and MongoDB",
+	"main": "index.js",
 	"scripts": {
 		"dev": "tsx watch src/app.ts",
 		"build": "tsc",
-		"start": "node dist/app.js"
+		"start": "node dist/app.ts"
 	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/gabriel8programmer/ecommerce-backend.git"
+	},
+	"keywords": [],
+	"author": "",
+	"license": "ISC",
+	"bugs": {
+		"url": "https://github.com/gabriel8programmer/ecommerce-backend/issues"
+	},
+	"homepage": "https://github.com/gabriel8programmer/ecommerce-backend#readme",
+	"description": "",
 	"dependencies": {
-		"@fastify/swagger": "^8.10.1",
-		"@fastify/swagger-ui": "^1.9.3",
-		"fastify": "^4.24.3",
-		"mongoose": "^8.0.3",
-		"zod": "^3.22.4"
+		"@fastify/swagger": "^9.5.2",
+		"@fastify/swagger-ui": "^5.2.3",
+		"bcrypt": "^6.0.0",
+		"fastify": "^5.6.1",
+		"mongoose": "^8.18.2",
+		"pino": "^9.11.0",
+		"zod": "^4.1.11"
 	},
 	"devDependencies": {
-		"@types/node": "^20.10.5",
+		"@types/bcrypt": "^6.0.0",
+		"@types/node": "^24.5.2",
 		"fastify-type-provider-zod": "^6.0.0",
-		"tsx": "^4.6.2",
-		"typescript": "^5.3.3"
-	},
-	"homepage": "https://github.com/gabriel8programmer/ecommerce-backend#readme"
+		"ts-node": "^10.9.2",
+		"tsx": "^4.20.6",
+		"typescript": "^5.9.2"
+	}
 }
