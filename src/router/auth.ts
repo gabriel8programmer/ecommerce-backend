@@ -1,22 +1,24 @@
 // routes/authRoutes.ts
 import { FastifyRequest, FastifyReply } from 'fastify'
-import { User } from '../models/User'
-import { AuthUseCases } from '../usecases/authUseCases'
+import { UserResponseSchema } from '../schemas/user-schemas'
+import { FastifyTypedInstance } from '../types/fastify-typed-instance'
 import {
-	RegisterUserSchema,
+	LoginResponse,
 	LoginUserSchema,
-	UserResponseSchema,
-	type RegisterUserInput,
-	type LoginUserInput,
-} from '../schemas/user'
-import { FastifyTypedInstance } from '../types/fastify'
+	RegisterErrorSchemas,
+	RegisterUserSchema,
+	SignInErrorSchemas,
+	SignOutErrorSchemas,
+} from '../schemas/auth-schemas'
+import z from 'zod/v4'
+import { registerUserUseCase, signinUseCase, signoutUseCase } from './container'
 
-export async function authRoutes(fastify: FastifyTypedInstance) {
+export async function authRoutes(app: FastifyTypedInstance) {
 	// Armazenamento simples de tokens (em produção use Redis)
 	const activeTokens = new Set<string>()
 
 	// Rota de Registro
-	fastify.route({
+	app.route({
 		method: 'POST',
 		url: '/register',
 		schema: {
@@ -26,64 +28,17 @@ export async function authRoutes(fastify: FastifyTypedInstance) {
 			body: RegisterUserSchema,
 			response: {
 				201: UserResponseSchema,
-				400: {
-					type: 'object',
-					properties: {
-						error: { type: 'string' },
-						message: { type: 'string' },
-					},
-				},
-				409: {
-					type: 'object',
-					properties: {
-						error: { type: 'string' },
-						message: { type: 'string' },
-					},
-				},
+				...RegisterErrorSchemas,
 			},
 		},
-		handler: async (request: FastifyRequest<{ Body: RegisterUserInput }>, reply: FastifyReply) => {
-			try {
-				const { name, email, password, role } = request.body
-
-				// Verificar se usuário já existe
-				const existingUser = await User.findOne({ email })
-				if (existingUser) {
-					return reply.status(409).send({
-						error: 'Conflict',
-						message: 'Usuário já existe com este email',
-					})
-				}
-
-				// Hash da senha
-				const hashedPassword = await AuthUseCases.hashPassword(password!)
-
-				// Criar usuário
-				const user = new User({
-					name,
-					email,
-					password: hashedPassword,
-					role,
-				})
-
-				await user.save()
-
-				// Remover password da resposta
-				const userResponse = user.toObject()
-				delete userResponse.password
-
-				reply.status(201).send(userResponse)
-			} catch (error) {
-				reply.status(400).send({
-					error: 'Bad Request',
-					message: 'Erro ao criar usuário',
-				})
-			}
+		handler: async (request, reply) => {
+			const newUser = await registerUserUseCase.execute(request.body)
+			return reply.status(201).send(newUser)
 		},
 	})
 
 	// Rota de Login
-	fastify.route({
+	app.route({
 		method: 'POST',
 		url: '/signin',
 		schema: {
@@ -92,140 +47,46 @@ export async function authRoutes(fastify: FastifyTypedInstance) {
 			description: 'Autentica um usuário e retorna um token de acesso',
 			body: LoginUserSchema,
 			response: {
-				200: {
-					type: 'object',
-					properties: {
-						user: UserResponseSchema,
-						token: { type: 'string' },
-					},
-				},
-				400: {
-					type: 'object',
-					properties: {
-						error: { type: 'string' },
-						message: { type: 'string' },
-					},
-				},
-				401: {
-					type: 'object',
-					properties: {
-						error: { type: 'string' },
-						message: { type: 'string' },
-					},
-				},
+				200: LoginResponse,
+				...SignInErrorSchemas,
 			},
 		},
-		handler: async (request: FastifyRequest<{ Body: LoginUserInput }>, reply: FastifyReply) => {
-			try {
-				const { email, password } = request.body
-
-				// Buscar usuário
-				const user = await User.findOne({ email, isActive: true })
-				if (!user) {
-					return reply.status(401).send({
-						error: 'Unauthorized',
-						message: 'Credenciais inválidas',
-					})
-				}
-
-				// Verificar senha
-				if (user.password) {
-					const isValidPassword = await AuthUseCases.verifyPassword(
-						password as string,
-						user.password,
-					)
-					if (!isValidPassword) {
-						return reply.status(401).send({
-							error: 'Unauthorized',
-							message: 'Credenciais inválidas',
-						})
-					}
-				}
-
-				// Gerar token
-				const token = AuthUseCases.generateToken(user)
-				activeTokens.add(token)
-
-				// Remover password da resposta
-				const userResponse = user.toObject()
-				delete userResponse.password
-
-				reply.send({
-					user: userResponse,
-					token,
-				})
-			} catch (error) {
-				reply.status(400).send({
-					error: 'Bad Request',
-					message: 'Erro ao fazer login',
-				})
-			}
+		handler: async (request, reply) => {
+			const signInResponse = await signinUseCase.execute(request.body)
+			return signInResponse
 		},
 	})
 
 	// Rota de Logout
-	fastify.route({
+	app.route({
 		method: 'POST',
 		url: '/signout',
 		schema: {
 			tags: ['Authentication'],
 			summary: 'Logout de usuário',
 			description: 'Invalida o token de acesso do usuário',
-			headers: {
-				type: 'object',
-				properties: {
-					authorization: { type: 'string' },
-				},
-				required: ['authorization'],
-			},
 			response: {
-				200: {
-					type: 'object',
-					properties: {
-						message: { type: 'string' },
-					},
-				},
-				401: {
-					type: 'object',
-					properties: {
-						error: { type: 'string' },
-						message: { type: 'string' },
-					},
-				},
+				200: z.object({ message: z.string('Logout successfuly!') }),
+				...SignOutErrorSchemas,
 			},
 		},
 		handler: async (request: FastifyRequest, reply: FastifyReply) => {
-			try {
-				const authHeader = request.headers.authorization
+			const token = request.headers.authorization
 
-				if (!authHeader || !authHeader.startsWith('Bearer ')) {
-					return reply.status(401).send({
-						error: 'Unauthorized',
-						message: 'Token não fornecido',
-					})
-				}
-
-				const token = authHeader.substring(7)
-
-				// Remover token da lista de tokens ativos
-				if (activeTokens.has(token)) {
-					activeTokens.delete(token)
-				}
-
-				reply.send({
-					message: 'Logout realizado com sucesso',
-				})
-			} catch (error) {
-				reply.status(400).send({
-					error: 'Bad Request',
-					message: 'Erro ao fazer logout',
+			if (!token || !token.startsWith('Bearer ')) {
+				return reply.status(401).send({
+					error: 'Unauthorized',
+					message: 'Token não fornecido',
 				})
 			}
+
+			const logoutResponse = await signoutUseCase.execute({ token })
+			return { message: 'Logout successfuly!' }
 		},
 	})
 
 	// Middleware de autenticação (opcional, para uso futuro)
-	fastify.decorate('authenticate', async (request: FastifyRequest, reply: FastifyReply) => {
+	app.decorate('authenticate', async (request: FastifyRequest, reply: FastifyReply) => {
 		const authHeader = request.headers.authorization
 
 		if (!authHeader || !authHeader.startsWith('Bearer ')) {

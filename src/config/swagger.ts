@@ -1,8 +1,7 @@
-import { FastifySwaggerUiOptions } from '@fastify/swagger-ui'
-import { FastifyDynamicSwaggerOptions } from '@fastify/swagger'
 import { jsonSchemaTransform } from 'fastify-type-provider-zod'
+import type { FastifyDynamicSwaggerOptions } from '@fastify/swagger'
 
-export const swaggerOptions: FastifyDynamicSwaggerOptions = {
+export const swaggerOpenapiConfig: FastifyDynamicSwaggerOptions = {
 	openapi: {
 		info: {
 			title: 'Virtual Store API',
@@ -18,16 +17,12 @@ export const swaggerOptions: FastifyDynamicSwaggerOptions = {
 		components: {
 			securitySchemes: {
 				bearerAuth: {
-					type: 'http',
-					scheme: 'bearer',
-					bearerFormat: 'JWT',
+					type: 'http' as const,
+					scheme: 'bearer' as const,
+					bearerFormat: 'JWT' as const,
 				},
 			},
 		},
 	},
 	transform: jsonSchemaTransform,
-}
-
-export const swaggerUiOptions: FastifySwaggerUiOptions = {
-	routePrefix: '/docs',
 }

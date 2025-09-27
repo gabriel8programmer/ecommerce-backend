@@ -1,7 +1,7 @@
 import { fastify } from 'fastify'
 import { connectDatabase, disconnectDatabase } from './config/database'
 import { logger } from './config/logger'
-import { swaggerOptions, swaggerUiOptions } from './config/swagger'
+import { swaggerOpenapiConfig } from './config/swagger'
 import { validatorCompiler, serializerCompiler, ZodTypeProvider } from 'fastify-type-provider-zod'
 
 import { fastifySwagger } from '@fastify/swagger'
@@ -9,16 +9,16 @@ import { fastifySwaggerUi } from '@fastify/swagger-ui'
 import { authRoutes } from './router/auth'
 
 const app = fastify({
-	logger: logger,
+	logger: true,
 }).withTypeProvider<ZodTypeProvider>()
 
 // Configurar compiladores Zod
 app.setValidatorCompiler(validatorCompiler)
 app.setSerializerCompiler(serializerCompiler)
 
-// Registrar plugins
-app.register(fastifySwagger, swaggerOptions)
-app.register(fastifySwaggerUi, swaggerUiOptions)
+// Registrar swagger
+app.register(fastifySwagger, swaggerOpenapiConfig)
+app.register(fastifySwaggerUi, { routePrefix: '/docs' })
 
 // Health check endpoint
 app.get('/health', async (request, reply) => {
